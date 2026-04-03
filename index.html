@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Z-Protocol v13.4 | Core System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Orbitron:wght@700&family=JetBrains+Mono&display=swap');
+        
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; color: #1e293b; margin: 0; overflow: hidden; }
+        .font-tech { font-family: 'Orbitron', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* --- LOADING SCREEN --- */
+        #loader {
+            position: fixed; inset: 0; background: #000000; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .cyber-ring {
+            width: 130px; height: 130px; border-radius: 50%;
+            position: relative;
+            background: conic-gradient(#a855f7, #eab308, #0ea5e9, #a855f7);
+            animation: ring-rotate 2s linear infinite;
+            box-shadow: 0 0 40px rgba(14, 165, 233, 0.3);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .cyber-ring::after { content: ''; position: absolute; inset: 6px; background: #000000; border-radius: 50%; }
+        @keyframes ring-rotate { to { transform: rotate(360deg); } }
+        .cyber-logo {
+            font-size: 50px; color: white; position: relative; z-index: 10;
+            text-shadow: 2px 0 #ff00f2, -2px 0 #00e5ff;
+            animation: glitch-pulse 1s infinite;
+        }
+        @keyframes glitch-pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        .terminal-log {
+            margin-top: 50px; width: 250px; height: 50px;
+            font-size: 9px; color: #22c55e;
+            text-align: left; overflow: hidden; line-height: 1.5;
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+
+        /* --- DYNAMIC ISLAND CORE --- */
+        #dynamic-island {
+            position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+            width: 120px; height: 35px; background: #000; border-radius: 20px;
+            z-index: 2000; transition: all 0.6s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            display: flex; align-items: center; justify-content: center; color: #fff;
+            overflow: hidden; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        #dynamic-island.expanded {
+            width: 92%; max-width: 400px; height: 450px; border-radius: 30px;
+            padding: 20px; flex-direction: column; justify-content: flex-start;
+        }
+        .ai-chat-box { width: 100%; height: 100%; display: none; flex-direction: column; }
+        #dynamic-island.expanded .ai-chat-box { display: flex; }
+        #dynamic-island.expanded #island-label { display: none; }
+
+        /* --- RGB DASHBOARD UI --- */
+        .rgb-card {
+            position: relative; border-radius: 1.5rem; padding: 2px;
+            background: linear-gradient(45deg, #ff0000, #00ff00, #0000ff, #ff00ff, #ff0000);
+            background-size: 400%; animation: rgb-shift 5s linear infinite;
+        }
+        .inner { background: white; border-radius: calc(1.5rem - 2px); height: 100%; width: 100%; transition: 0.3s; }
+        @keyframes rgb-shift { to { background-position: 400% 50%; } }
+
+        .page { 
+            position: fixed; inset: 0; background: #f8fafc; z-index: 100;
+            transform: translateX(100%); transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); 
+            padding: 25px; visibility: hidden; overflow-y: auto;
+        }
+        .page.active { transform: translateX(0); visibility: visible; }
+        
+        ::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="dynamic-island" onclick="expandIsland()">
+        <div id="island-label" class="flex items-center gap-2">
+            <div class="w-1.5 h-1.5 bg-sky-500 rounded-full animate-pulse shadow-[0_0_8px_cyan]"></div>
+            <span class="text-[8px] font-black tracking-[0.2em] uppercase">System Link</span>
+        </div>
+        
+        <div class="ai-chat-box">
+            <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-2">
+                <span class="text-[9px] font-black text-sky-400 uppercase tracking-widest">Protocol Guide</span>
+                <i class="fas fa-times-circle text-white/20 text-lg" onclick="shrinkIsland(event)"></i>
+            </div>
+            <div id="ai-messages" class="flex-1 overflow-y-auto space-y-3 mb-4 text-[11px] font-medium pr-2">
+                <div class="bg-white/5 p-3 rounded-2xl text-white/60">Sistem aktif. Tanyakan fungsi modul jika kamu bingung, Zakiy.</div>
+            </div>
+            <div class="flex gap-2 p-1 bg-white/5 rounded-2xl border border-white/10">
+                <input type="text" id="ai-input" placeholder="Tanya fungsi aplikasi..." class="flex-1 bg-transparent p-3 text-white text-xs outline-none">
+                <button onclick="askAI()" class="bg-sky-600 text-white px-4 rounded-xl text-[10px] font-black uppercase">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loader">
+        <div class="cyber-ring">
+            <i class="fas fa-bolt cyber-logo"></i>
+        </div>
+        <div id="terminal-log" class="terminal-log font-mono"></div>
+    </div>
+
+    <div id="home-screen" class="p-6 hidden">
+        <div class="flex items-center justify-between mb-8 mt-12">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center shadow-lg transform rotate-3">
+                    <i class="fas fa-microchip text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-tech text-lg tracking-wider text-slate-800 uppercase">ZAKIY</h1>
+                    <p class="text-[9px] text-sky-600 font-black uppercase tracking-[0.2em]">Authorized Core v13.4</p>
+                </div>
+            </div>
+            <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+        </div>
+
+        <div class="rgb-card mb-8 shadow-xl shadow-sky-100 border-none">
+            <div class="inner p-6 flex justify-between items-center text-slate-800 bg-gradient-to-r from-white to-sky-50">
+                <div>
+                    <h2 class="text-[8px] font-bold uppercase tracking-[0.3em] mb-1 opacity-50">System Health</h2>
+                    <p class="text-xl font-black italic tracking-tighter">CORE STABILIZED</p>
+                </div>
+                <i class="fas fa-shield-alt text-3xl text-sky-500"></i>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div onclick="openPage('tiktok')" class="rgb-card active:scale-95 transition-all">
+                <div class="inner p-6 flex flex-col gap-3">
+                    <i class="fab fa-tiktok text-2xl text-slate-900"></i>
+                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">TikTok DL</span>
+                </div>
+            </div>
+            <div onclick="window.open('https://youtube.com', '_blank')" class="rgb-card active:scale-95 transition-all">
+                <div class="inner p-6 flex flex-col gap-3">
+                    <i class="fab fa-youtube text-2xl text-red-500"></i>
+                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">YouTube</span>
+                </div>
+            </div>
+            <div onclick="openPage('insta')" class="rgb-card active:scale-95 transition-all">
+                <div class="inner p-6 flex flex-col gap-3">
+                    <i class="fab fa-instagram text-2xl text-rose-500"></i>
+                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Instagram</span>
+                </div>
+            </div>
+            <div onclick="initCamera()" class="rgb-card active:scale-95 transition-all">
+                <div class="inner p-6 flex flex-col gap-3">
+                    <i class="fas fa-camera text-2xl text-indigo-500"></i>
+                    <span class="text-[9px] font-black uppercase tracking-widest text-indigo-500">Z-Vision</span>
+                </div>
+            </div>
+            <div onclick="openPage('calc')" class="rgb-card active:scale-95 transition-all col-span-2">
+                <div class="inner p-6 flex flex-col gap-3">
+                    <i class="fas fa-calculator text-2xl text-amber-500"></i>
+                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Calculator</span>
+                </div>
+            </div>
+            <div onclick="openPage('address')" class="rgb-card active:scale-95 transition-all col-span-2">
+                <div class="inner p-6 items-center justify-between flex">
+                    <div class="flex flex-col gap-1">
+                        <i class="fas fa-map-marker-alt text-emerald-500"></i>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Personal Data</span>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-300"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-tiktok" class="page">
+        <button onclick="closePage('tiktok')" class="mb-10 font-bold text-slate-400 text-[10px] uppercase"><i class="fas fa-chevron-left mr-2"></i> Dashboard</button>
+        <div class="rgb-card">
+            <div class="inner p-8 space-y-4">
+                <h2 class="font-tech text-[10px] text-slate-400 uppercase tracking-widest">TikTok Downloader</h2>
+                <input type="text" id="tkInput" placeholder="Paste link video..." class="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl text-xs font-bold outline-none">
+                <div class="flex gap-2">
+                    <button onclick="dlTikTok('video')" id="btnVid" class="flex-1 py-4 bg-slate-900 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest">Video</button>
+                    <button onclick="dlTikTok('audio')" id="btnAud" class="flex-1 py-4 bg-emerald-600 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest">Audio</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-address" class="page">
+        <button onclick="closePage('address')" class="mb-10 font-bold text-slate-400 text-[10px] uppercase"><i class="fas fa-chevron-left mr-2"></i> Dashboard</button>
+        <div class="rgb-card p-2">
+            <div class="inner p-8 text-center">
+                <i class="fas fa-database text-4xl text-emerald-500 mb-4"></i>
+                <p id="homeAddr" class="text-xs font-black text-slate-700 uppercase">Karanganyar, Jawa Tengah, Indonesia</p>
+                <button onclick="copyAddr()" class="w-full mt-6 py-4 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase">Copy Link</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-calc" class="page">
+        <button onclick="closePage('calc')" class="mb-10 font-bold text-slate-400 text-[10px] uppercase"><i class="fas fa-chevron-left mr-2"></i> Dashboard</button>
+        <div class="bg-white rounded-[2rem] p-6 shadow-2xl">
+            <input type="text" id="display" class="w-full text-right text-3xl font-mono mb-6 p-4 bg-slate-50 rounded-2xl" disabled value="0">
+            <div class="grid grid-cols-4 gap-2" id="calc-grid"></div>
+        </div>
+    </div>
+
+    <div id="page-camera" class="page">
+        <button onclick="stopCamera()" class="mb-10 font-bold text-slate-400 text-[10px] uppercase">Close Vision</button>
+        <div class="rgb-card overflow-hidden">
+            <video id="video-preview" autoplay playsinline class="inner object-cover bg-black h-[60vh]"></video>
+        </div>
+    </div>
+
+    <script>
+        const GSK = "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";
+        
+        // --- LOADING ---
+        const logs = ["Initializing core...", "Loading RGB assets...", "Securing protocol...", "Syncing AI...", "SYSTEM READY"];
+        let logIdx = 0;
+        function showLogs() {
+            if(logIdx < logs.length) {
+                const e = document.createElement('div');
+                e.innerText = "> " + logs[logIdx++];
+                document.getElementById('terminal-log').prepend(e);
+                setTimeout(showLogs, 400);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            showLogs();
+            setTimeout(() => {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loader').style.display = 'none';
+                    document.getElementById('home-screen').classList.remove('hidden');
+                }, 1000);
+            }, 3000);
+        });
+
+        // --- DYNAMIC ISLAND AI (NAVIGATOR) ---
+        function expandIsland() { document.getElementById('dynamic-island').classList.add('expanded'); }
+        function shrinkIsland(e) { e.stopPropagation(); document.getElementById('dynamic-island').classList.remove('expanded'); }
+
+        async function askAI() {
+            const inp = document.getElementById('ai-input');
+            const box = document.getElementById('ai-messages');
+            if(!inp.value.trim()) return;
+            const userTxt = inp.value; inp.value = "";
+            box.innerHTML += `<div class="text-white bg-white/10 p-2 rounded-xl mb-2 self-end text-right font-bold uppercase text-[9px]">Zakiy: ${userTxt}</div>`;
+            
+            try {
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${GSK}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: "llama-3.1-8b-instant",
+                        messages: [
+                            {role: "system", content: "Nama user Zakiy. Anda adalah AI Z-Protocol. Jawab sangat singkat, teknis, dan cerdas. Bantu jelaskan fitur: TikTok DL (unduh video/audio), Z-Vision (kamera environment), Calc (matematika), Address (data lokasi Karanganyar). Jangan bertele-tele."},
+                            {role: "user", content: userTxt}
+                        ]
+                    })
+                });
+                const data = await res.json();
+                box.innerHTML += `<div class="text-sky-400 p-2 rounded-xl mb-2 border-l border-sky-400 bg-sky-400/5">[SYSTEM]: ${data.choices[0].message.content}</div>`;
+            } catch (e) { box.innerHTML += `<div class="text-red-400 p-2 italic text-[10px]">Sync Failed.</div>`; }
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // --- CORE FUNCTIONS ---
+        function openPage(id) { document.getElementById('page-'+id).classList.add('active'); }
+        function closePage(id) { document.getElementById('page-'+id).classList.remove('active'); }
+
+        async function dlTikTok(type) {
+            const url = document.getElementById('tkInput').value;
+            if(!url) return alert('Input link bolo!');
+            try {
+                const res = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`);
+                const j = await res.json();
+                if(j.code === 0) window.open(type === 'video' ? j.data.play : j.data.music, '_blank');
+            } catch { alert("Request Error."); }
+        }
+
+        async function initCamera() {
+            openPage('camera');
+            const v = document.getElementById('video-preview');
+            try {
+                const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                v.srcObject = s; v.style.display = 'block';
+            } catch { alert("Camera Denied."); closePage('camera'); }
+        }
+        function stopCamera() {
+            const v = document.getElementById('video-preview');
+            if(v.srcObject) v.srcObject.getTracks().forEach(t => t.stop());
+            closePage('camera');
+        }
+
+        function copyAddr() { navigator.clipboard.writeText(document.getElementById('homeAddr').innerText); alert("Copied."); }
+
+        // --- CALCULATOR ---
+        const bts = ['C','/','*','-','7','8','9','+','4','5','6','=','1','2','3','0','.'];
+        bts.forEach(b => {
+            let btn = document.createElement('button');
+            btn.className = "p-4 bg-slate-100 rounded-xl font-bold active:bg-sky-100";
+            btn.innerText = b;
+            btn.onclick = () => {
+                let d = document.getElementById('display');
+                if(b === 'C') d.value = '0';
+                else if(b === '=') { try { d.value = eval(d.value); } catch { d.value = 'Error'; } }
+                else { d.value = (d.value === '0') ? b : d.value + b; }
+            };
+            document.getElementById('calc-grid').appendChild(btn);
+        });
+    </script>
+</body>
+</html>
